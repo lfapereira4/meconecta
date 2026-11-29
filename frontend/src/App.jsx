@@ -2,6 +2,8 @@ import { BrowserRouter, Routes, Route, NavLink, Navigate, useNavigate } from 're
 import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
 import Logout from '@mui/icons-material/Logout';
+import Ferramentas from './components/Ferramentas';
+import VLibras from './components/VLibras';
 import Inicio from './pages/Inicio';
 import SolicitarAtendimento from './pages/SolicitarAtendimento';
 import MeusAtendimentos from './pages/MeusAtendimentos';
@@ -33,8 +35,10 @@ function Cabecalho() {
           </div>
         </div>
 
+        <div className="topo-direita">
+        <Ferramentas />
         {usuario && (
-          <nav>
+          <nav aria-label="Menu principal">
             <NavLink to="/" end>
               Início
             </NavLink>
@@ -43,7 +47,10 @@ function Cabecalho() {
             {usuario.tipo === 'PROFISSIONAL' && <NavLink to="/nuape">Painel NUAPE</NavLink>}
             {usuario.tipo === 'ADMIN' && <NavLink to="/usuarios">Usuários</NavLink>}
             <div className="usuario-chip">
-              <Avatar sx={{ width: 32, height: 32, bgcolor: 'primary.main', fontSize: 15 }}>
+              <Avatar
+                aria-hidden="true"
+                sx={{ width: 32, height: 32, bgcolor: 'primary.main', color: 'primary.contrastText', fontSize: 15 }}
+              >
                 {usuario.nome.trim().charAt(0).toUpperCase()}
               </Avatar>
               <span className="usuario-nome">{usuario.nome}</span>
@@ -53,6 +60,7 @@ function Cabecalho() {
             </div>
           </nav>
         )}
+        </div>
       </div>
     </header>
   );
@@ -63,11 +71,14 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <div className="app">
+          <a className="pular-conteudo" href="#conteudo">
+            Pular para o conteúdo
+          </a>
           <div className="triangulo" aria-hidden="true" />
           <div className="moldura">
           <Cabecalho />
 
-          <main>
+          <main id="conteudo" tabIndex={-1}>
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route
@@ -118,6 +129,7 @@ export default function App() {
             meConecta · Projeto acadêmico · Faculdade SENAC
           </footer>
           </div>
+          <VLibras />
         </div>
       </AuthProvider>
     </BrowserRouter>

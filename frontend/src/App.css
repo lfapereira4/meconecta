@@ -73,6 +73,32 @@
   display: block;
 }
 
+/* A logo tem letras azuis: no modo escuro ela ganha um fundo claro para continuar legível */
+[data-dark] .logo-senac {
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 4px 8px;
+}
+
+.ferramentas {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ferramentas button {
+  min-width: 36px;
+}
+
+.topo-direita {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .marca-texto {
   padding-left: 14px;
   border-left: 1px solid var(--borda);
@@ -93,6 +119,7 @@
 .topo nav {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -183,7 +210,7 @@ main {
   flex-direction: column;
   gap: 2px;
   background: var(--azul-claro);
-  border: 1px solid #c9d9ea;
+  border: 1px solid var(--borda-azul);
   border-radius: 10px;
   padding: 14px 18px;
 }
@@ -264,7 +291,7 @@ main {
 
 .evento-obs {
   margin: 6px 0 0;
-  background: #f6f8fb;
+  background: var(--suave);
   border-radius: 8px;
   padding: 8px 12px;
   font-size: 0.92rem;

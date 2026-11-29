@@ -32,13 +32,13 @@ function Opcao({ para, icone, titulo, texto, destaque = false }) {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              bgcolor: destaque ? '#fff4e0' : 'primary.light',
+              bgcolor: destaque ? 'var(--amarelo-claro)' : 'primary.light',
               color: destaque ? 'secondary.dark' : 'primary.main',
             }}
           >
             {icone}
           </Box>
-          <Typography variant="h6" color="primary">
+          <Typography variant="h6" component="h3" color="primary">
             {titulo}
           </Typography>
           <Typography variant="body2" color="text.secondary">

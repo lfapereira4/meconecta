@@ -73,7 +73,6 @@ function DialogoConcluir({ alvo, aoFechar, aoConfirmar }) {
             label="Observações da conclusão (opcional)"
             multiline
             minRows={3}
-            autoFocus
             registro={register('observacoes')}
             erro={errors.observacoes}
           />

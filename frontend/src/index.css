@@ -10,7 +10,9 @@
   --moldura: #3a3a3a;
   --amarelo: #ffc000;
   --borda: #d9e0e8;
+  --borda-azul: #c9d9ea;
   --branco: #ffffff;
+  --suave: #f6f8fb;
   --verde: #1f8a4c;
   --verde-claro: #e3f4ea;
   --vermelho: #c0392b;
@@ -23,6 +25,28 @@
   line-height: 1.5;
 }
 
+/* Modo escuro (ativado pelo Material UI com data-mui-color-scheme="dark") */
+[data-dark] {
+  --azul: #7fb6ec;
+  --azul-escuro: #5a9ad6;
+  --azul-claro: #22344a;
+  --texto: #e6ebf1;
+  --texto-suave: #a9b4c2;
+  --fundo: #121820;
+  --moldura: #cbd5e1;
+  --borda: #33404f;
+  --borda-azul: #35506e;
+  --branco: #1b2430;
+  --suave: #232e3c;
+  --verde: #4cc380;
+  --verde-claro: #16301f;
+  --vermelho: #ff8a7d;
+  --vermelho-claro: #3a1d1a;
+  --amarelo-claro: #3a2d12;
+  --sombra: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.3);
+  color-scheme: dark;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -30,6 +54,7 @@
 body {
   margin: 0;
   background: var(--fundo);
+  color: var(--texto);
   min-height: 100vh;
 }
 
@@ -42,4 +67,43 @@ h2,
 h3 {
   margin: 0;
   line-height: 1.25;
+}
+
+/* ---------- Acessibilidade ---------- */
+
+/* Link "Pular para o conteúdo": só aparece quando recebe o foco do teclado */
+.pular-conteudo {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 2000;
+  background: var(--azul);
+  color: var(--fundo);
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.pular-conteudo:focus {
+  top: 12px;
+}
+
+/* Foco visível para quem navega só pelo teclado */
+a:focus-visible,
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--laranja);
+  outline-offset: 2px;
+}
+
+main:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
