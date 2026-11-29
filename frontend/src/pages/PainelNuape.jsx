@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 import { listarAgendamentos, concluirAgendamento, cancelarAgendamento } from '../api';
-import { useAuth } from '../auth/contexto';
 import LinhaDoTempo from '../components/LinhaDoTempo';
 import { STATUS_LABEL, TIPO_ATENDIMENTO_LABEL, formatarDataHora } from '../utils';
 
 export default function PainelNuape() {
-  const { usuario } = useAuth();
   const [agendamentos, setAgendamentos] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(null);
@@ -42,7 +40,7 @@ export default function PainelNuape() {
   async function handleConcluir(id) {
     const observacoes = window.prompt('Observações da conclusão (opcional):', '') || '';
     try {
-      await concluirAgendamento(id, observacoes, usuario.id);
+      await concluirAgendamento(id, observacoes);
       atualizar();
     } catch (err) {
       setErro(err.message);
@@ -51,7 +49,7 @@ export default function PainelNuape() {
 
   async function handleCancelar(id) {
     try {
-      await cancelarAgendamento(id, usuario.id);
+      await cancelarAgendamento(id);
       atualizar();
     } catch (err) {
       setErro(err.message);

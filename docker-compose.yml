@@ -28,6 +28,8 @@ services:
       DB_USERNAME: ${POSTGRES_USER:-meconecta}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       CORS_ORIGINS: http://localhost:5173
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no arquivo .env (veja o .env.example)}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
     depends_on:
       db:
         condition: service_healthy

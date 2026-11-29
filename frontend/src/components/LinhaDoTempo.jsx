@@ -11,6 +11,7 @@ const TITULO_EVENTO = {
 const ROTULO_TIPO = {
   ALUNO: 'Aluno',
   PROFISSIONAL: 'Profissional NUAPE',
+  ADMIN: 'Administrador',
 };
 
 export default function LinhaDoTempo({ agendamentoId }) {

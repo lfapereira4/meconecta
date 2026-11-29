@@ -14,7 +14,8 @@ Projeto da disciplina Startup Model Expert — Faculdade SENAC.
 
 Pré-requisito: Docker Desktop instalado e aberto.
 
-1. Copie o arquivo `.env.example` para `.env` e troque a senha do banco:
+1. Copie o arquivo `.env.example` para `.env` e preencha: a senha do banco, a chave do login
+   (`JWT_SECRET`, aleatória, com pelo menos 32 caracteres) e o e-mail do administrador (`ADMIN_EMAIL`):
 
    ```
    copy .env.example .env
@@ -52,7 +53,13 @@ npm run dev
 
 ## Perfis de usuário
 
+Todo cadastro começa como **Aluno**. O acesso é feito com e-mail e senha (senha guardada com
+BCrypt e sessão com token JWT). A API exige login em tudo, exceto no cadastro e no login.
+
 - **Aluno:** solicita atendimento e acompanha o histórico dos seus chamados.
 - **Profissional do NUAPE:** vê o painel de chamados, conclui ou cancela atendimentos.
+- **Administrador:** gerencia as contas e promove alunos a Profissional. A conta de administrador
+  é a que se cadastra com o e-mail definido em `ADMIN_EMAIL` no `.env`.
 
-> Versão de demonstração: o login é feito apenas pelo e-mail, sem senha.
+Para o primeiro acesso: cadastre-se no site com o e-mail do `ADMIN_EMAIL`, entre em **Usuários**
+e promova as contas de quem atende pelo NUAPE.

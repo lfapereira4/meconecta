@@ -10,6 +10,12 @@ export const TIPO_ATENDIMENTO_LABEL = {
   PRESENCIAL: 'Presencial',
 };
 
+export const TIPO_USUARIO_LABEL = {
+  ALUNO: 'Aluno',
+  PROFISSIONAL: 'Profissional NUAPE',
+  ADMIN: 'Administrador',
+};
+
 export function formatarDataHora(iso) {
   if (!iso) return '';
   const data = new Date(iso);

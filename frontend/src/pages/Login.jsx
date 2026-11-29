@@ -2,14 +2,43 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/contexto';
 
+function CampoSenha({ rotulo, valor, aoMudar, autoComplete, placeholder }) {
+  const [visivel, setVisivel] = useState(false);
+
+  return (
+    <label>
+      {rotulo}
+      <span className="campo-senha">
+        <input
+          type={visivel ? 'text' : 'password'}
+          value={valor}
+          onChange={(e) => aoMudar(e.target.value)}
+          autoComplete={autoComplete}
+          placeholder={placeholder}
+          required
+        />
+        <button
+          type="button"
+          className="btn-olho"
+          onClick={() => setVisivel((v) => !v)}
+          aria-label={visivel ? 'Ocultar senha' : 'Mostrar senha'}
+        >
+          {visivel ? 'Ocultar' : 'Mostrar'}
+        </button>
+      </span>
+    </label>
+  );
+}
+
 export default function Login() {
-  const { usuario, entrar, cadastrar } = useAuth();
+  const { usuario, sessaoExpirada, entrar, cadastrar } = useAuth();
   const navigate = useNavigate();
 
   const [aba, setAba] = useState('entrar');
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
-  const [tipo, setTipo] = useState('ALUNO');
+  const [senha, setSenha] = useState('');
+  const [confirmacao, setConfirmacao] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState(null);
 
@@ -20,15 +49,29 @@ export default function Login() {
   function trocarAba(nova) {
     setAba(nova);
     setErro(null);
+    setSenha('');
+    setConfirmacao('');
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setEnviando(true);
     setErro(null);
+
+    if (aba === 'cadastro') {
+      if (senha.length < 8) {
+        setErro('A senha deve ter pelo menos 8 caracteres.');
+        return;
+      }
+      if (senha !== confirmacao) {
+        setErro('A confirmação da senha não confere.');
+        return;
+      }
+    }
+
+    setEnviando(true);
     try {
-      if (aba === 'entrar') await entrar(email);
-      else await cadastrar({ nome, email, tipo });
+      if (aba === 'entrar') await entrar(email, senha);
+      else await cadastrar({ nome, email, senha });
       navigate('/', { replace: true });
     } catch (err) {
       setErro(err.message || 'Não foi possível continuar.');
@@ -43,6 +86,10 @@ export default function Login() {
       <p className="subtitulo">
         Peça apoio psicopedagógico ao NUAPE de forma simples e acompanhe seu atendimento.
       </p>
+
+      {sessaoExpirada && (
+        <p className="aviso">Sua sessão expirou. Entre novamente para continuar.</p>
+      )}
 
       <div className="abas" role="tablist">
         <button
@@ -69,7 +116,12 @@ export default function Login() {
         {aba === 'cadastro' && (
           <label>
             Nome completo
-            <input value={nome} onChange={(e) => setNome(e.target.value)} required />
+            <input
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+              autoComplete="name"
+              required
+            />
           </label>
         )}
         <label>
@@ -79,17 +131,26 @@ export default function Login() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="seuemail@exemplo.com"
+            autoComplete="email"
             required
           />
         </label>
+
+        <CampoSenha
+          rotulo="Senha"
+          valor={senha}
+          aoMudar={setSenha}
+          autoComplete={aba === 'entrar' ? 'current-password' : 'new-password'}
+          placeholder={aba === 'cadastro' ? 'Mínimo de 8 caracteres' : ''}
+        />
+
         {aba === 'cadastro' && (
-          <label>
-            Você é
-            <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
-              <option value="ALUNO">Aluno</option>
-              <option value="PROFISSIONAL">Profissional do NUAPE</option>
-            </select>
-          </label>
+          <CampoSenha
+            rotulo="Confirmar senha"
+            valor={confirmacao}
+            aoMudar={setConfirmacao}
+            autoComplete="new-password"
+          />
         )}
 
         <button type="submit" disabled={enviando}>
@@ -99,9 +160,11 @@ export default function Login() {
 
       {erro && <p className="erro">{erro}</p>}
 
-      <p className="nota-login">
-        Versão de demonstração: o acesso é feito apenas pelo e-mail, sem senha.
-      </p>
+      {aba === 'cadastro' && (
+        <p className="nota-login">
+          Toda conta nova começa como Aluno. Quem atende pelo NUAPE é promovido pelo administrador.
+        </p>
+      )}
     </div>
   );
 }

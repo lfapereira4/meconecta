@@ -1,5 +1,6 @@
 package br.edu.senac.meconecta.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 @Entity
@@ -19,6 +20,11 @@ public class Usuario {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private TipoUsuario tipo;
+
+    // Hash BCrypt da senha. Nunca e enviado nas respostas da API.
+    @JsonIgnore
+    @Column(length = 100)
+    private String senhaHash;
 
     public Usuario() {
     }
@@ -59,5 +65,13 @@ public class Usuario {
 
     public void setTipo(TipoUsuario tipo) {
         this.tipo = tipo;
+    }
+
+    public String getSenhaHash() {
+        return senhaHash;
+    }
+
+    public void setSenhaHash(String senhaHash) {
+        this.senhaHash = senhaHash;
     }
 }

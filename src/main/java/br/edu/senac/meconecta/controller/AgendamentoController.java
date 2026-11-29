@@ -9,11 +9,13 @@ import br.edu.senac.meconecta.model.TipoUsuario;
 import br.edu.senac.meconecta.model.Usuario;
 import br.edu.senac.meconecta.repository.AgendamentoRepository;
 import br.edu.senac.meconecta.repository.HistoricoAgendamentoRepository;
-import br.edu.senac.meconecta.repository.UsuarioRepository;
+import br.edu.senac.meconecta.service.UsuarioAtual;
 import br.edu.senac.meconecta.service.UsuarioService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -26,29 +28,29 @@ import java.util.Map;
 public class AgendamentoController {
 
     private final AgendamentoRepository agendamentoRepository;
-    private final UsuarioRepository usuarioRepository;
     private final HistoricoAgendamentoRepository historicoRepository;
     private final UsuarioService usuarioService;
+    private final UsuarioAtual usuarioAtual;
 
     public AgendamentoController(AgendamentoRepository agendamentoRepository,
-                                  UsuarioRepository usuarioRepository,
                                   HistoricoAgendamentoRepository historicoRepository,
-                                  UsuarioService usuarioService) {
+                                  UsuarioService usuarioService,
+                                  UsuarioAtual usuarioAtual) {
         this.agendamentoRepository = agendamentoRepository;
-        this.usuarioRepository = usuarioRepository;
         this.historicoRepository = historicoRepository;
         this.usuarioService = usuarioService;
+        this.usuarioAtual = usuarioAtual;
     }
 
-    // RF: aluno preenche o relato do problema e envia a solicitacao (Fluxo 1).
+    // RF: quem esta logado preenche o relato do problema e envia a solicitacao (Fluxo 1).
     @PostMapping
-    public ResponseEntity<Agendamento> criar(@Valid @RequestBody AgendamentoRequest request) {
-        Usuario usuario = usuarioRepository.findById(request.getUsuarioId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario nao encontrado"));
+    public ResponseEntity<Agendamento> criar(@Valid @RequestBody AgendamentoRequest request,
+                                              @AuthenticationPrincipal Jwt jwt) {
+        Usuario usuario = usuarioAtual.de(jwt);
 
         Agendamento agendamento = new Agendamento(
-                request.getDescricaoProblema(),
-                request.getTipoAtendimento(),
+                request.descricaoProblema(),
+                request.tipoAtendimento(),
                 usuario
         );
 
@@ -67,28 +69,37 @@ public class AgendamentoController {
         return ResponseEntity.ok(salvo);
     }
 
-    // RF: painel do NUAPE lista os chamados em tempo real (Fluxo 2).
+    // RF: painel do NUAPE lista os chamados (Fluxo 2). Somente profissionais.
     @GetMapping("/listar")
-    public List<Agendamento> listar() {
+    public List<Agendamento> listar(@AuthenticationPrincipal Jwt jwt) {
+        usuarioAtual.exigir(jwt, TipoUsuario.PROFISSIONAL);
         return agendamentoRepository.findAll();
     }
 
-    // RF06: historico de atendimentos.
+    // RF06: historico de atendimentos. Somente profissionais.
     @GetMapping("/historico")
-    public List<Agendamento> historico() {
+    public List<Agendamento> historico(@AuthenticationPrincipal Jwt jwt) {
+        usuarioAtual.exigir(jwt, TipoUsuario.PROFISSIONAL);
         return agendamentoRepository.findAll();
     }
 
-    // Chamados abertos por um usuario (tela "Meus atendimentos").
-    @GetMapping("/usuario/{usuarioId}")
-    public List<Agendamento> listarDoUsuario(@PathVariable Long usuarioId) {
-        return agendamentoRepository.findByUsuarioIdOrderByDataCriacaoDesc(usuarioId);
+    // Chamados abertos por quem esta logado (tela "Meus atendimentos").
+    @GetMapping("/meus")
+    public List<Agendamento> meus(@AuthenticationPrincipal Jwt jwt) {
+        Usuario usuario = usuarioAtual.de(jwt);
+        return agendamentoRepository.findByUsuarioIdOrderByDataCriacaoDesc(usuario.getId());
     }
 
-    // Linha do tempo de um chamado: criacao, conclusao, cancelamento, com quem fez cada alteracao.
+    // Linha do tempo de um chamado. Quem abriu o chamado ou um profissional pode ver.
     @GetMapping("/{id}/historico")
-    public List<HistoricoAgendamento> historicoDoAgendamento(@PathVariable Long id) {
+    public List<HistoricoAgendamento> historicoDoAgendamento(@PathVariable Long id,
+                                                              @AuthenticationPrincipal Jwt jwt) {
+        Usuario usuario = usuarioAtual.de(jwt);
         Agendamento agendamento = buscarOu404(id);
+        if (!podeAcessar(usuario, agendamento)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Você não tem acesso a este atendimento.");
+        }
+
         List<HistoricoAgendamento> registros =
                 historicoRepository.findByAgendamentoIdOrderByDataRegistroAscIdAsc(id);
 
@@ -96,7 +107,7 @@ public class AgendamentoController {
         if (registros.isEmpty()) {
             historicoRepository.save(new HistoricoAgendamento(
                     agendamento, EventoHistorico.CRIADO, null, StatusAgendamento.PENDENTE,
-                    "Chamado aberto (registro anterior ao historico).",
+                    "Chamado aberto (registro anterior ao histórico).",
                     agendamento.getUsuario(), agendamento.getDataCriacao()));
             if (agendamento.getStatus() == StatusAgendamento.CONCLUIDO
                     && agendamento.getDataConclusao() != null) {
@@ -113,12 +124,10 @@ public class AgendamentoController {
     // RF: profissional do NUAPE clica em "Concluir" (Fluxo 2).
     @PostMapping("/{id}/concluir")
     public ResponseEntity<Agendamento> concluir(@PathVariable Long id,
-                                                 @RequestBody(required = false) Map<String, Object> body) {
+                                                 @RequestBody(required = false) Map<String, Object> body,
+                                                 @AuthenticationPrincipal Jwt jwt) {
+        Usuario responsavel = usuarioAtual.exigir(jwt, TipoUsuario.PROFISSIONAL);
         Agendamento agendamento = buscarOu404(id);
-        Usuario responsavel = lerResponsavel(body);
-        if (responsavel.getTipo() != TipoUsuario.PROFISSIONAL) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Apenas profissionais do NUAPE podem concluir um atendimento");
-        }
         garantirEmAberto(agendamento);
 
         StatusAgendamento anterior = agendamento.getStatus();
@@ -135,16 +144,15 @@ public class AgendamentoController {
         return ResponseEntity.ok(salvo);
     }
 
-    // RF05: permite o cancelamento de um agendamento.
+    // RF05: permite o cancelamento de um agendamento (por quem abriu ou por um profissional).
     @PostMapping("/{id}/cancelar")
     public ResponseEntity<Agendamento> cancelar(@PathVariable Long id,
-                                                 @RequestBody(required = false) Map<String, Object> body) {
+                                                 @RequestBody(required = false) Map<String, Object> body,
+                                                 @AuthenticationPrincipal Jwt jwt) {
+        Usuario responsavel = usuarioAtual.de(jwt);
         Agendamento agendamento = buscarOu404(id);
-        Usuario responsavel = lerResponsavel(body);
-        boolean profissional = responsavel.getTipo() == TipoUsuario.PROFISSIONAL;
-        boolean dono = agendamento.getUsuario().getId().equals(responsavel.getId());
-        if (!profissional && !dono) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Voce nao pode cancelar este atendimento");
+        if (!podeAcessar(responsavel, agendamento)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Você não pode cancelar este atendimento.");
         }
         garantirEmAberto(agendamento);
 
@@ -158,26 +166,16 @@ public class AgendamentoController {
         return ResponseEntity.ok(salvo);
     }
 
+    private boolean podeAcessar(Usuario usuario, Agendamento agendamento) {
+        return usuario.getTipo() == TipoUsuario.PROFISSIONAL
+                || agendamento.getUsuario().getId().equals(usuario.getId());
+    }
+
     private void garantirEmAberto(Agendamento agendamento) {
         if (agendamento.getStatus() == StatusAgendamento.CONCLUIDO
                 || agendamento.getStatus() == StatusAgendamento.CANCELADO) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Este atendimento ja foi encerrado");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Este atendimento já foi encerrado.");
         }
-    }
-
-    private Usuario lerResponsavel(Map<String, Object> body) {
-        Object valor = body == null ? null : body.get("responsavelId");
-        if (valor == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "responsavelId obrigatorio");
-        }
-        Long idResponsavel;
-        try {
-            idResponsavel = Long.valueOf(valor.toString());
-        } catch (NumberFormatException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "responsavelId invalido");
-        }
-        return usuarioRepository.findById(idResponsavel)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Responsavel nao encontrado"));
     }
 
     private String lerTexto(Map<String, Object> body, String chave) {
@@ -190,6 +188,6 @@ public class AgendamentoController {
 
     private Agendamento buscarOu404(Long id) {
         return agendamentoRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Agendamento nao encontrado"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Atendimento não encontrado."));
     }
 }

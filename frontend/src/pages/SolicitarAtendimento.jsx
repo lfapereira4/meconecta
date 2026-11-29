@@ -20,7 +20,6 @@ export default function SolicitarAtendimento() {
       await criarAgendamento({
         descricaoProblema,
         tipoAtendimento,
-        usuarioId: usuario.id,
       });
 
       navigate('/', {

@@ -3,8 +3,11 @@ package br.edu.senac.meconecta.config;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -12,9 +15,9 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
 
-// RNF: seguranca - por enquanto os endpoints da API ficam liberados (sem login)
-// para facilitar o desenvolvimento e os testes. Se o requisito pedir autenticacao
-// de verdade, e aqui que isso deve ser implementado (ex: login de usuario).
+// RNF: seguranca - a API exige login (token JWT) em tudo, exceto cadastro e login.
+// As permissoes por tipo de conta (aluno, profissional, administrador) sao conferidas
+// nos controllers, a partir do usuario do token.
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -25,9 +28,15 @@ public class SecurityConfig {
         http
             .csrf(csrf -> csrf.disable())
             .cors(cors -> cors.configurationSource(corsConfigurationSource))
+            .sessionManagement(sessao -> sessao.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .anyRequest().permitAll()
-            );
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                // Sem isto, os erros (ex.: 409, 400) viram 401 sem mensagem para quem ainda nao fez login.
+                .requestMatchers("/error").permitAll()
+                .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/cadastro").permitAll()
+                .anyRequest().authenticated()
+            )
+            .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()));
         return http.build();
     }
 

@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { listarAgendamentosDoUsuario } from '../api';
-import { useAuth } from '../auth/contexto';
+import { listarMeusAgendamentos } from '../api';
 import LinhaDoTempo from '../components/LinhaDoTempo';
 import { STATUS_LABEL, TIPO_ATENDIMENTO_LABEL, formatarDataHora } from '../utils';
 
 export default function MeusAtendimentos() {
-  const { usuario } = useAuth();
   const [agendamentos, setAgendamentos] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(null);
@@ -14,7 +12,7 @@ export default function MeusAtendimentos() {
 
   useEffect(() => {
     let ativo = true;
-    listarAgendamentosDoUsuario(usuario.id)
+    listarMeusAgendamentos()
       .then((dados) => {
         if (ativo) setAgendamentos(dados);
       })
@@ -27,7 +25,7 @@ export default function MeusAtendimentos() {
     return () => {
       ativo = false;
     };
-  }, [usuario.id]);
+  }, []);
 
   function alternar(id) {
     setAbertos((atual) => ({ ...atual, [id]: !atual[id] }));

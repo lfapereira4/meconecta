@@ -6,6 +6,7 @@ export default function Inicio() {
   const location = useLocation();
   const mensagem = location.state?.mensagem;
   const profissional = usuario.tipo === 'PROFISSIONAL';
+  const admin = usuario.tipo === 'ADMIN';
 
   return (
     <div className="inicio">
@@ -30,6 +31,14 @@ export default function Inicio() {
           <strong>Meus atendimentos</strong>
           <span>Veja o andamento e o histórico dos seus chamados.</span>
         </Link>
+
+        {admin && (
+          <Link to="/usuarios" className="cartao-opcao cartao-destaque">
+            <span className="cartao-icone">★</span>
+            <strong>Gestão de usuários</strong>
+            <span>Promova contas a Profissional do NUAPE.</span>
+          </Link>
+        )}
 
         {profissional && (
           <Link to="/nuape" className="cartao-opcao cartao-destaque">

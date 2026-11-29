@@ -3,6 +3,7 @@ import Inicio from './pages/Inicio';
 import SolicitarAtendimento from './pages/SolicitarAtendimento';
 import MeusAtendimentos from './pages/MeusAtendimentos';
 import PainelNuape from './pages/PainelNuape';
+import GestaoUsuarios from './pages/GestaoUsuarios';
 import Login from './pages/Login';
 import AuthProvider from './auth/AuthProvider';
 import Protegida from './auth/Protegida';
@@ -56,6 +57,7 @@ function Cabecalho() {
             <NavLink to="/solicitar">Solicitar atendimento</NavLink>
             <NavLink to="/meus">Meus atendimentos</NavLink>
             {usuario.tipo === 'PROFISSIONAL' && <NavLink to="/nuape">Painel NUAPE</NavLink>}
+            {usuario.tipo === 'ADMIN' && <NavLink to="/usuarios">Usuários</NavLink>}
             <div className="usuario-chip">
               <span className="usuario-nome">{usuario.nome}</span>
               <button type="button" className="btn-sair" onClick={handleSair}>
@@ -108,6 +110,14 @@ export default function App() {
                 element={
                   <Protegida apenas="PROFISSIONAL">
                     <PainelNuape />
+                  </Protegida>
+                }
+              />
+              <Route
+                path="/usuarios"
+                element={
+                  <Protegida apenas="ADMIN">
+                    <GestaoUsuarios />
                   </Protegida>
                 }
               />
