@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: meconecta-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: meconecta
+      POSTGRES_USER: ${POSTGRES_USER:-meconecta}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Crie o arquivo .env a partir do .env.example}
+    volumes:
+      - meconecta-dados:/var/lib/postgresql/data
+    ports:
+      # Porta 5434 so para voce abrir o banco no pgAdmin, sem conflitar com um Postgres instalado no Windows
+      - "127.0.0.1:5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: .
+    container_name: meconecta-backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USERNAME: ${POSTGRES_USER:-meconecta}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      CORS_ORIGINS: http://localhost:5173
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8080
+    container_name: meconecta-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  meconecta-dados:
