@@ -1,39 +1,33 @@
 import { useState } from 'react';
-import { buscarUsuarioPorEmail, criarUsuario, criarAgendamento } from '../api';
+import { useNavigate } from 'react-router-dom';
+import { criarAgendamento } from '../api';
+import { useAuth } from '../auth/contexto';
 
 export default function SolicitarAtendimento() {
-  const [nome, setNome] = useState('');
-  const [email, setEmail] = useState('');
-  const [tipoUsuario, setTipoUsuario] = useState('ALUNO');
+  const { usuario } = useAuth();
+  const navigate = useNavigate();
   const [descricaoProblema, setDescricaoProblema] = useState('');
   const [tipoAtendimento, setTipoAtendimento] = useState('REMOTO');
   const [enviando, setEnviando] = useState(false);
-  const [mensagem, setMensagem] = useState(null);
   const [erro, setErro] = useState(null);
 
   async function handleSubmit(e) {
     e.preventDefault();
     setEnviando(true);
-    setMensagem(null);
     setErro(null);
 
     try {
-      let usuario = await buscarUsuarioPorEmail(email);
-      if (!usuario) {
-        usuario = await criarUsuario({ nome, email, tipo: tipoUsuario });
-      }
-
       await criarAgendamento({
         descricaoProblema,
         tipoAtendimento,
         usuarioId: usuario.id,
       });
 
-      setMensagem('Solicitação enviada com sucesso! O NUAPE vai analisar seu pedido.');
-      setDescricaoProblema('');
+      navigate('/', {
+        state: { mensagem: 'Solicitação enviada com sucesso! O NUAPE vai analisar seu pedido.' },
+      });
     } catch (err) {
       setErro(err.message || 'Não foi possível enviar sua solicitação.');
-    } finally {
       setEnviando(false);
     }
   }
@@ -46,29 +40,11 @@ export default function SolicitarAtendimento() {
       </p>
 
       <form onSubmit={handleSubmit} className="form">
-        <fieldset>
-          <legend>Seus dados</legend>
-          <label>
-            Nome
-            <input value={nome} onChange={(e) => setNome(e.target.value)} required />
-          </label>
-          <label>
-            E-mail
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </label>
-          <label>
-            Você é
-            <select value={tipoUsuario} onChange={(e) => setTipoUsuario(e.target.value)}>
-              <option value="ALUNO">Aluno</option>
-              <option value="PROFISSIONAL">Profissional</option>
-            </select>
-          </label>
-        </fieldset>
+        <div className="dados-usuario">
+          <span className="dados-rotulo">Solicitando como</span>
+          <strong>{usuario.nome}</strong>
+          <span className="dados-email">{usuario.email}</span>
+        </div>
 
         <fieldset>
           <legend>Sobre o atendimento</legend>
@@ -98,7 +74,6 @@ export default function SolicitarAtendimento() {
         </button>
       </form>
 
-      {mensagem && <p className="sucesso">{mensagem}</p>}
       {erro && <p className="erro">{erro}</p>}
     </div>
   );

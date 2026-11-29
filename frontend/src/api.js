@@ -15,6 +15,14 @@ async function tratarResposta(res) {
   return res.json();
 }
 
+function postJson(url, corpo) {
+  return fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(corpo),
+  });
+}
+
 export async function buscarUsuarioPorEmail(email) {
   const res = await fetch(`${BASE_URL}/usuarios/buscar?email=${encodeURIComponent(email)}`);
   if (res.status === 404) return null;
@@ -22,21 +30,11 @@ export async function buscarUsuarioPorEmail(email) {
 }
 
 export async function criarUsuario(usuario) {
-  const res = await fetch(`${BASE_URL}/usuarios`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(usuario),
-  });
-  return tratarResposta(res);
+  return tratarResposta(await postJson(`${BASE_URL}/usuarios`, usuario));
 }
 
 export async function criarAgendamento(agendamento) {
-  const res = await fetch(`${BASE_URL}/agendamentos`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(agendamento),
-  });
-  return tratarResposta(res);
+  return tratarResposta(await postJson(`${BASE_URL}/agendamentos`, agendamento));
 }
 
 export async function listarAgendamentos() {
@@ -44,18 +42,25 @@ export async function listarAgendamentos() {
   return tratarResposta(res);
 }
 
-export async function concluirAgendamento(id, observacoesConclusao) {
-  const res = await fetch(`${BASE_URL}/agendamentos/${id}/concluir`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ observacoesConclusao }),
-  });
+export async function listarAgendamentosDoUsuario(usuarioId) {
+  const res = await fetch(`${BASE_URL}/agendamentos/usuario/${usuarioId}`);
   return tratarResposta(res);
 }
 
-export async function cancelarAgendamento(id) {
-  const res = await fetch(`${BASE_URL}/agendamentos/${id}/cancelar`, {
-    method: 'POST',
-  });
+export async function buscarHistorico(agendamentoId) {
+  const res = await fetch(`${BASE_URL}/agendamentos/${agendamentoId}/historico`);
   return tratarResposta(res);
+}
+
+export async function concluirAgendamento(id, observacoesConclusao, responsavelId) {
+  return tratarResposta(
+    await postJson(`${BASE_URL}/agendamentos/${id}/concluir`, {
+      observacoesConclusao,
+      responsavelId,
+    }),
+  );
+}
+
+export async function cancelarAgendamento(id, responsavelId) {
+  return tratarResposta(await postJson(`${BASE_URL}/agendamentos/${id}/cancelar`, { responsavelId }));
 }

@@ -1,6 +1,12 @@
-import { BrowserRouter, Routes, Route, NavLink } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, NavLink, Navigate, useNavigate } from 'react-router-dom';
+import Inicio from './pages/Inicio';
 import SolicitarAtendimento from './pages/SolicitarAtendimento';
+import MeusAtendimentos from './pages/MeusAtendimentos';
 import PainelNuape from './pages/PainelNuape';
+import Login from './pages/Login';
+import AuthProvider from './auth/AuthProvider';
+import Protegida from './auth/Protegida';
+import { useAuth } from './auth/contexto';
 import './App.css';
 
 function Logo() {
@@ -22,39 +28,98 @@ function Logo() {
   );
 }
 
+function Cabecalho() {
+  const { usuario, sair } = useAuth();
+  const navigate = useNavigate();
+
+  function handleSair() {
+    sair();
+    navigate('/login');
+  }
+
+  return (
+    <header className="topo">
+      <div className="topo-conteudo">
+        <div className="marca">
+          <Logo />
+          <div>
+            <h1>meConecta</h1>
+            <span className="marca-sub">Apoio psicopedagógico NUAPE</span>
+          </div>
+        </div>
+
+        {usuario && (
+          <nav>
+            <NavLink to="/" end>
+              Início
+            </NavLink>
+            <NavLink to="/solicitar">Solicitar atendimento</NavLink>
+            <NavLink to="/meus">Meus atendimentos</NavLink>
+            {usuario.tipo === 'PROFISSIONAL' && <NavLink to="/nuape">Painel NUAPE</NavLink>}
+            <div className="usuario-chip">
+              <span className="usuario-nome">{usuario.nome}</span>
+              <button type="button" className="btn-sair" onClick={handleSair}>
+                Sair
+              </button>
+            </div>
+          </nav>
+        )}
+      </div>
+    </header>
+  );
+}
+
 export default function App() {
   return (
     <BrowserRouter>
-      <div className="app">
-        <header className="topo">
-          <div className="topo-conteudo">
-            <div className="marca">
-              <Logo />
-              <div>
-                <h1>meConecta</h1>
-                <span className="marca-sub">Apoio psicopedagógico NUAPE</span>
-              </div>
-            </div>
-            <nav>
-              <NavLink to="/" end>
-                Solicitar atendimento
-              </NavLink>
-              <NavLink to="/nuape">Painel NUAPE</NavLink>
-            </nav>
-          </div>
-        </header>
+      <AuthProvider>
+        <div className="app">
+          <Cabecalho />
 
-        <main>
-          <Routes>
-            <Route path="/" element={<SolicitarAtendimento />} />
-            <Route path="/nuape" element={<PainelNuape />} />
-          </Routes>
-        </main>
+          <main>
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route
+                path="/"
+                element={
+                  <Protegida>
+                    <Inicio />
+                  </Protegida>
+                }
+              />
+              <Route
+                path="/solicitar"
+                element={
+                  <Protegida>
+                    <SolicitarAtendimento />
+                  </Protegida>
+                }
+              />
+              <Route
+                path="/meus"
+                element={
+                  <Protegida>
+                    <MeusAtendimentos />
+                  </Protegida>
+                }
+              />
+              <Route
+                path="/nuape"
+                element={
+                  <Protegida apenas="PROFISSIONAL">
+                    <PainelNuape />
+                  </Protegida>
+                }
+              />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </main>
 
-        <footer className="rodape">
-          meConecta · Projeto acadêmico · Faculdade SENAC
-        </footer>
-      </div>
+          <footer className="rodape">
+            meConecta · Projeto acadêmico · Faculdade SENAC
+          </footer>
+        </div>
+      </AuthProvider>
     </BrowserRouter>
   );
 }
