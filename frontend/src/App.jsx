@@ -8,6 +8,7 @@ import Inicio from './pages/Inicio';
 import SolicitarAtendimento from './pages/SolicitarAtendimento';
 import MeusAtendimentos from './pages/MeusAtendimentos';
 import PainelNuape from './pages/PainelNuape';
+import Relatorios from './pages/Relatorios';
 import GestaoUsuarios from './pages/GestaoUsuarios';
 import Login from './pages/Login';
 import AuthProvider from './auth/AuthProvider';
@@ -45,6 +46,7 @@ function Cabecalho() {
             <NavLink to="/solicitar">Solicitar atendimento</NavLink>
             <NavLink to="/meus">Meus atendimentos</NavLink>
             {usuario.tipo === 'PROFISSIONAL' && <NavLink to="/nuape">Painel NUAPE</NavLink>}
+            {usuario.tipo === 'PROFISSIONAL' && <NavLink to="/relatorios">Relatórios</NavLink>}
             {usuario.tipo === 'ADMIN' && <NavLink to="/usuarios">Usuários</NavLink>}
             <div className="usuario-chip">
               <Avatar
@@ -110,6 +112,14 @@ export default function App() {
                 element={
                   <Protegida apenas="PROFISSIONAL">
                     <PainelNuape />
+                  </Protegida>
+                }
+              />
+              <Route
+                path="/relatorios"
+                element={
+                  <Protegida apenas="PROFISSIONAL">
+                    <Relatorios />
                   </Protegida>
                 }
               />
