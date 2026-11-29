@@ -2,14 +2,50 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  padding: 28px;
+  position: relative;
+}
+
+/* Moldura fina em volta da página, no estilo dos documentos institucionais */
+.moldura {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  background: transparent;
+  border: 1.5px solid var(--moldura);
+}
+
+/* Triângulo amarelo decorativo no canto inferior direito */
+.triangulo {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: clamp(150px, 24vw, 360px);
+  height: clamp(180px, 30vw, 440px);
+  background: var(--amarelo);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+  z-index: 0;
 }
 
 /* ---------- Cabeçalho ---------- */
 .topo {
-  background: linear-gradient(135deg, var(--azul-escuro), var(--azul));
-  color: var(--branco);
-  border-bottom: 4px solid var(--laranja);
-  box-shadow: 0 2px 8px rgba(0, 53, 106, 0.25);
+  background: var(--branco);
+  color: var(--azul);
+  border-bottom: 1px solid var(--borda);
+  position: relative;
+}
+
+.topo::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 96px;
+  height: 4px;
+  background: var(--laranja);
 }
 
 .topo-conteudo {
@@ -29,19 +65,27 @@
   gap: 12px;
 }
 
-.logo {
-  width: 42px;
-  height: 42px;
+.logo-senac {
+  height: 64px;
+  width: auto;
+  display: block;
+}
+
+.marca-texto {
+  padding-left: 14px;
+  border-left: 1px solid var(--borda);
 }
 
 .marca h1 {
-  font-size: 1.35rem;
-  letter-spacing: 0.2px;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  color: var(--azul);
 }
 
 .marca-sub {
   font-size: 0.78rem;
-  opacity: 0.85;
+  color: var(--texto-suave);
 }
 
 .topo nav {
@@ -50,23 +94,24 @@
 }
 
 .topo nav a {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--texto);
   text-decoration: none;
-  padding: 9px 16px;
-  border-radius: 8px;
+  padding: 9px 14px;
+  border-bottom: 3px solid transparent;
   font-weight: 500;
   font-size: 0.95rem;
-  transition: background 0.15s;
+  transition: background 0.15s, color 0.15s;
 }
 
 .topo nav a:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--branco);
+  background: var(--azul-claro);
+  color: var(--azul);
 }
 
 .topo nav a.active {
-  background: var(--branco);
   color: var(--azul);
+  font-weight: 700;
+  border-bottom-color: var(--laranja);
 }
 
 /* ---------- Conteúdo ---------- */
@@ -104,7 +149,7 @@ main {
   font-size: 0.82rem;
   padding: 20px 24px;
   border-top: 1px solid var(--borda);
-  background: var(--branco);
+  background: transparent;
 }
 
 /* ---------- Formulário ---------- */
@@ -331,6 +376,19 @@ button.secundario:hover:not(:disabled) {
 
 /* ---------- Celular ---------- */
 @media (max-width: 640px) {
+  .app {
+    padding: 10px;
+  }
+
+  .triangulo {
+    width: 90px;
+    height: 120px;
+  }
+
+  .topo nav a {
+    padding: 9px 8px;
+  }
+
   main {
     padding: 20px 14px;
   }
@@ -403,7 +461,7 @@ button.secundario:hover:not(:disabled) {
   gap: 10px;
   margin-left: 10px;
   padding-left: 14px;
-  border-left: 1px solid rgba(255, 255, 255, 0.3);
+  border-left: 1px solid var(--borda);
 }
 
 .usuario-nome {
@@ -416,15 +474,15 @@ button.secundario:hover:not(:disabled) {
 }
 
 .btn-sair {
-  background: transparent;
-  color: var(--branco);
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: var(--branco);
+  color: var(--azul);
+  border: 1px solid var(--azul);
   padding: 6px 14px;
   font-size: 0.85rem;
 }
 
 .btn-sair:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--azul-claro);
 }
 
 .dados-usuario {

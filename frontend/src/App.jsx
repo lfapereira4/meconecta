@@ -10,25 +10,6 @@ import Protegida from './auth/Protegida';
 import { useAuth } from './auth/contexto';
 import './App.css';
 
-function Logo() {
-  return (
-    <svg className="logo" viewBox="0 0 48 48" aria-hidden="true">
-      <rect width="48" height="48" rx="12" fill="#ffffff" />
-      <path
-        d="M15 31 L24 17 L33 31"
-        fill="none"
-        stroke="#004a8d"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="15" cy="31" r="4.5" fill="#f7941d" />
-      <circle cx="33" cy="31" r="4.5" fill="#f7941d" />
-      <circle cx="24" cy="17" r="4.5" fill="#004a8d" />
-    </svg>
-  );
-}
-
 function Cabecalho() {
   const { usuario, sair } = useAuth();
   const navigate = useNavigate();
@@ -42,8 +23,8 @@ function Cabecalho() {
     <header className="topo">
       <div className="topo-conteudo">
         <div className="marca">
-          <Logo />
-          <div>
+          <img className="logo-senac" src="/logo-senac.webp" alt="Senac" />
+          <div className="marca-texto">
             <h1>meConecta</h1>
             <span className="marca-sub">Apoio psicopedagógico NUAPE</span>
           </div>
@@ -76,6 +57,8 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <div className="app">
+          <div className="triangulo" aria-hidden="true" />
+          <div className="moldura">
           <Cabecalho />
 
           <main>
@@ -128,6 +111,7 @@ export default function App() {
           <footer className="rodape">
             meConecta · Projeto acadêmico · Faculdade SENAC
           </footer>
+          </div>
         </div>
       </AuthProvider>
     </BrowserRouter>
