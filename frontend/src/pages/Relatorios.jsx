@@ -5,7 +5,6 @@ import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CircularProgress from '@mui/material/CircularProgress';
-import LinearProgress from '@mui/material/LinearProgress';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
@@ -16,6 +15,9 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import { useColorScheme, useTheme } from '@mui/material/styles';
+import { BarChart } from '@mui/x-charts/BarChart';
+import { PieChart } from '@mui/x-charts/PieChart';
 import Download from '@mui/icons-material/Download';
 import { listarAgendamentos } from '../api';
 import StatusChip from '../components/StatusChip';
@@ -29,12 +31,6 @@ const PERIODOS = [
 ];
 
 const STATUS_ORDEM = ['PENDENTE', 'PRIORIDADE_ALTA', 'CONCLUIDO', 'CANCELADO'];
-const COR_STATUS = {
-  PENDENTE: 'warning',
-  PRIORIDADE_ALTA: 'error',
-  CONCLUIDO: 'success',
-  CANCELADO: 'inherit',
-};
 const TIPOS_ORDEM = ['PRESENCIAL', 'REMOTO'];
 
 function inicioDoPeriodo(periodo) {
@@ -103,40 +99,70 @@ function Resumo({ titulo, valor, detalhe, cor }) {
   );
 }
 
-function Barras({ titulo, itens, total }) {
+function useCoresStatus() {
+  const theme = useTheme();
+  const { colorScheme } = useColorScheme();
+  const p = (theme.colorSchemes[colorScheme] || theme.colorSchemes.light).palette;
+  return {
+    PENDENTE: p.warning.main,
+    PRIORIDADE_ALTA: p.error.main,
+    CONCLUIDO: p.success.main,
+    CANCELADO: p.grey[500],
+    tipo: p.primary.main,
+  };
+}
+
+function GraficoSituacao({ porStatus, total }) {
+  const cores = useCoresStatus();
+  const dados = STATUS_ORDEM.map((s) => ({
+    id: s,
+    label: STATUS_LABEL[s],
+    value: porStatus[s],
+    color: cores[s],
+  }));
   return (
     <Card variant="outlined">
       <CardContent>
-        <Typography variant="h6" component="h3" sx={{ mb: 2 }}>
-          {titulo}
+        <Typography variant="h6" component="h3" sx={{ mb: 1 }}>
+          Por situação
         </Typography>
-        <Stack spacing={2}>
-          {itens.map((item) => {
-            const pct = total ? Math.round((item.valor / total) * 100) : 0;
-            return (
-              <Box key={item.rotulo}>
-                <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
-                  <Typography variant="body2">{item.rotulo}</Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                    {item.valor} ({pct}%)
-                  </Typography>
-                </Stack>
-                <LinearProgress
-                  variant="determinate"
-                  value={pct}
-                  color={item.cor}
-                  aria-label={`${item.rotulo}: ${item.valor} de ${total}`}
-                  sx={{ height: 10, borderRadius: 5 }}
-                />
-              </Box>
-            );
-          })}
-        </Stack>
+        {total === 0 ? (
+          <Typography color="text.secondary">Sem dados no período.</Typography>
+        ) : (
+          <PieChart
+            height={240}
+            series={[{ data: dados, innerRadius: 55, outerRadius: 100, paddingAngle: 2, cornerRadius: 4 }]}
+            hideLegend={false}
+          />
+        )}
       </CardContent>
     </Card>
   );
 }
 
+function GraficoTipo({ porTipo, total }) {
+  const cores = useCoresStatus();
+  return (
+    <Card variant="outlined">
+      <CardContent>
+        <Typography variant="h6" component="h3" sx={{ mb: 1 }}>
+          Por tipo de atendimento
+        </Typography>
+        {total === 0 ? (
+          <Typography color="text.secondary">Sem dados no período.</Typography>
+        ) : (
+          <BarChart
+            height={240}
+            xAxis={[{ scaleType: 'band', data: TIPOS_ORDEM.map((t) => TIPO_ATENDIMENTO_LABEL[t]) }]}
+            yAxis={[{ min: 0, tickMinStep: 1 }]}
+            series={[{ data: TIPOS_ORDEM.map((t) => porTipo[t]), label: 'Atendimentos', color: cores.tipo }]}
+            hideLegend
+          />
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 export default function Relatorios() {
   const [agendamentos, setAgendamentos] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -286,16 +312,8 @@ export default function Relatorios() {
                 mb: 3,
               }}
             >
-              <Barras
-                titulo="Por situação"
-                total={total}
-                itens={STATUS_ORDEM.map((s) => ({ rotulo: STATUS_LABEL[s], valor: porStatus[s], cor: COR_STATUS[s] }))}
-              />
-              <Barras
-                titulo="Por tipo de atendimento"
-                total={total}
-                itens={TIPOS_ORDEM.map((t) => ({ rotulo: TIPO_ATENDIMENTO_LABEL[t], valor: porTipo[t], cor: 'primary' }))}
-              />
+              <GraficoSituacao porStatus={porStatus} total={total} />
+              <GraficoTipo porTipo={porTipo} total={total} />
             </Box>
 
             <Stack

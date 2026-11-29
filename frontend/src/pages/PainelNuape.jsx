@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useSnackbar } from 'notistack';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -120,6 +121,7 @@ function DialogoCancelar({ alvo, aoFechar, aoConfirmar }) {
 }
 
 export default function PainelNuape() {
+  const { enqueueSnackbar } = useSnackbar();
   const [agendamentos, setAgendamentos] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(null);
@@ -160,6 +162,7 @@ export default function PainelNuape() {
     try {
       await concluirAgendamento(alvo.id, observacoes);
       setConcluindo(null);
+      enqueueSnackbar('Atendimento concluído com sucesso.', { variant: 'success' });
       atualizar();
     } catch (err) {
       setConcluindo(null);
@@ -171,6 +174,7 @@ export default function PainelNuape() {
     try {
       await cancelarAgendamento(alvo.id);
       setCancelando(null);
+      enqueueSnackbar('Atendimento cancelado.', { variant: 'info' });
       atualizar();
     } catch (err) {
       setCancelando(null);

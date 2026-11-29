@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useSnackbar } from 'notistack';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -18,6 +19,7 @@ import { solicitacaoSchema } from '../validacao';
 export default function SolicitarAtendimento() {
   const { usuario } = useAuth();
   const navigate = useNavigate();
+  const { enqueueSnackbar } = useSnackbar();
   const [erro, setErro] = useState(null);
 
   const {
@@ -40,9 +42,8 @@ export default function SolicitarAtendimento() {
         descricaoProblema: dados.descricaoProblema.trim(),
         tipoAtendimento: dados.tipoAtendimento,
       });
-      navigate('/', {
-        state: { mensagem: 'Solicitação enviada com sucesso! O NUAPE vai analisar seu pedido.' },
-      });
+      enqueueSnackbar('Solicitação enviada! O NUAPE vai analisar seu pedido.', { variant: 'success' });
+      navigate('/');
     } catch (err) {
       setErro(err.message || 'Não foi possível enviar sua solicitação.');
     }
