@@ -1,33 +1,50 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
+import MenuItem from '@mui/material/MenuItem';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
 import { criarAgendamento } from '../api';
 import { useAuth } from '../auth/contexto';
+import Campo from '../components/Campo';
+import { solicitacaoSchema } from '../validacao';
 
 export default function SolicitarAtendimento() {
   const { usuario } = useAuth();
   const navigate = useNavigate();
-  const [descricaoProblema, setDescricaoProblema] = useState('');
-  const [tipoAtendimento, setTipoAtendimento] = useState('REMOTO');
-  const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState(null);
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    setEnviando(true);
-    setErro(null);
+  const {
+    register,
+    control,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(solicitacaoSchema),
+    mode: 'onTouched',
+    defaultValues: { descricaoProblema: '', tipoAtendimento: 'REMOTO' },
+  });
 
+  const tamanho = useWatch({ control, name: 'descricaoProblema' })?.length || 0;
+
+  async function enviar(dados) {
+    setErro(null);
     try {
       await criarAgendamento({
-        descricaoProblema,
-        tipoAtendimento,
+        descricaoProblema: dados.descricaoProblema.trim(),
+        tipoAtendimento: dados.tipoAtendimento,
       });
-
       navigate('/', {
         state: { mensagem: 'Solicitação enviada com sucesso! O NUAPE vai analisar seu pedido.' },
       });
     } catch (err) {
       setErro(err.message || 'Não foi possível enviar sua solicitação.');
-      setEnviando(false);
     }
   }
 
@@ -38,42 +55,41 @@ export default function SolicitarAtendimento() {
         Conte pra gente o que está acontecendo. O NUAPE vai analisar e entrar em contato.
       </p>
 
-      <form onSubmit={handleSubmit} className="form">
-        <div className="dados-usuario">
+      <Stack component="form" spacing={3} onSubmit={handleSubmit(enviar)} noValidate>
+        <Box className="dados-usuario">
           <span className="dados-rotulo">Solicitando como</span>
           <strong>{usuario.nome}</strong>
           <span className="dados-email">{usuario.email}</span>
-        </div>
+        </Box>
 
-        <fieldset>
-          <legend>Sobre o atendimento</legend>
-          <label>
-            Descreva o problema
-            <textarea
-              value={descricaoProblema}
-              onChange={(e) => setDescricaoProblema(e.target.value)}
-              rows={5}
-              required
-            />
-          </label>
-          <label>
-            Tipo de atendimento
-            <select
-              value={tipoAtendimento}
-              onChange={(e) => setTipoAtendimento(e.target.value)}
-            >
-              <option value="REMOTO">Remoto</option>
-              <option value="PRESENCIAL">Presencial</option>
-            </select>
-          </label>
-        </fieldset>
+        <Campo
+          label="Descreva o problema"
+          multiline
+          minRows={5}
+          registro={register('descricaoProblema')}
+          erro={errors.descricaoProblema}
+        />
+        <Typography variant="caption" color="text.secondary" sx={{ mt: '-16px !important', textAlign: 'right' }}>
+          {tamanho}/2000
+        </Typography>
 
-        <button type="submit" disabled={enviando}>
-          {enviando ? 'Enviando...' : 'Enviar solicitação'}
-        </button>
-      </form>
+        <Controller
+          name="tipoAtendimento"
+          control={control}
+          render={({ field }) => (
+            <TextField {...field} select label="Tipo de atendimento" fullWidth>
+              <MenuItem value="REMOTO">Remoto</MenuItem>
+              <MenuItem value="PRESENCIAL">Presencial</MenuItem>
+            </TextField>
+          )}
+        />
 
-      {erro && <p className="erro">{erro}</p>}
+        <Button type="submit" variant="contained" color="secondary" size="large" disabled={isSubmitting}>
+          {isSubmitting ? <CircularProgress size={24} color="inherit" /> : 'Enviar solicitação'}
+        </Button>
+
+        {erro && <Alert severity="error">{erro}</Alert>}
+      </Stack>
     </div>
   );
 }

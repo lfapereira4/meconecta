@@ -1,83 +1,130 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
+import Stack from '@mui/material/Stack';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
 import { useAuth } from '../auth/contexto';
+import Campo from '../components/Campo';
+import { cadastroSchema, loginSchema } from '../validacao';
 
-function CampoSenha({ rotulo, valor, aoMudar, autoComplete, placeholder }) {
-  const [visivel, setVisivel] = useState(false);
+function FormEntrar() {
+  const { entrar } = useAuth();
+  const navigate = useNavigate();
+  const [erro, setErro] = useState(null);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm({ resolver: zodResolver(loginSchema), mode: 'onTouched' });
+
+  async function enviar({ email, senha }) {
+    setErro(null);
+    try {
+      await entrar(email, senha);
+      navigate('/', { replace: true });
+    } catch (err) {
+      setErro(err.message || 'Não foi possível entrar.');
+    }
+  }
 
   return (
-    <label>
-      {rotulo}
-      <span className="campo-senha">
-        <input
-          type={visivel ? 'text' : 'password'}
-          value={valor}
-          onChange={(e) => aoMudar(e.target.value)}
-          autoComplete={autoComplete}
-          placeholder={placeholder}
-          required
-        />
-        <button
-          type="button"
-          className="btn-olho"
-          onClick={() => setVisivel((v) => !v)}
-          aria-label={visivel ? 'Ocultar senha' : 'Mostrar senha'}
-        >
-          {visivel ? 'Ocultar' : 'Mostrar'}
-        </button>
-      </span>
-    </label>
+    <Stack component="form" spacing={2.5} onSubmit={handleSubmit(enviar)} noValidate>
+      <Campo
+        label="E-mail"
+        type="email"
+        autoComplete="email"
+        placeholder="seuemail@exemplo.com"
+        registro={register('email')}
+        erro={errors.email}
+      />
+      <Campo
+        label="Senha"
+        senha
+        autoComplete="current-password"
+        registro={register('senha')}
+        erro={errors.senha}
+      />
+      <Button type="submit" variant="contained" color="secondary" size="large" disabled={isSubmitting}>
+        {isSubmitting ? <CircularProgress size={24} color="inherit" /> : 'Entrar'}
+      </Button>
+      {erro && <Alert severity="error">{erro}</Alert>}
+    </Stack>
+  );
+}
+
+function FormCadastro() {
+  const { cadastrar } = useAuth();
+  const navigate = useNavigate();
+  const [erro, setErro] = useState(null);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm({ resolver: zodResolver(cadastroSchema), mode: 'onTouched' });
+
+  async function enviar({ nome, email, senha }) {
+    setErro(null);
+    try {
+      await cadastrar({ nome, email, senha });
+      navigate('/', { replace: true });
+    } catch (err) {
+      setErro(err.message || 'Não foi possível criar a conta.');
+    }
+  }
+
+  return (
+    <Stack component="form" spacing={2.5} onSubmit={handleSubmit(enviar)} noValidate>
+      <Campo
+        label="Nome completo"
+        autoComplete="name"
+        registro={register('nome')}
+        erro={errors.nome}
+      />
+      <Campo
+        label="E-mail"
+        type="email"
+        autoComplete="email"
+        placeholder="seuemail@exemplo.com"
+        registro={register('email')}
+        erro={errors.email}
+      />
+      <Campo
+        label="Senha"
+        senha
+        autoComplete="new-password"
+        placeholder="Mínimo de 8 caracteres"
+        registro={register('senha')}
+        erro={errors.senha}
+      />
+      <Campo
+        label="Confirmar senha"
+        senha
+        autoComplete="new-password"
+        registro={register('confirmacao')}
+        erro={errors.confirmacao}
+      />
+      <Button type="submit" variant="contained" color="secondary" size="large" disabled={isSubmitting}>
+        {isSubmitting ? <CircularProgress size={24} color="inherit" /> : 'Criar conta e entrar'}
+      </Button>
+      {erro && <Alert severity="error">{erro}</Alert>}
+      <Alert severity="info" icon={false}>
+        Toda conta nova começa como Aluno. Quem atende pelo NUAPE é promovido pelo administrador.
+      </Alert>
+    </Stack>
   );
 }
 
 export default function Login() {
-  const { usuario, sessaoExpirada, entrar, cadastrar } = useAuth();
-  const navigate = useNavigate();
-
+  const { usuario, sessaoExpirada } = useAuth();
   const [aba, setAba] = useState('entrar');
-  const [nome, setNome] = useState('');
-  const [email, setEmail] = useState('');
-  const [senha, setSenha] = useState('');
-  const [confirmacao, setConfirmacao] = useState('');
-  const [enviando, setEnviando] = useState(false);
-  const [erro, setErro] = useState(null);
 
   if (usuario) {
     return <Navigate to="/" replace />;
-  }
-
-  function trocarAba(nova) {
-    setAba(nova);
-    setErro(null);
-    setSenha('');
-    setConfirmacao('');
-  }
-
-  async function handleSubmit(e) {
-    e.preventDefault();
-    setErro(null);
-
-    if (aba === 'cadastro') {
-      if (senha.length < 8) {
-        setErro('A senha deve ter pelo menos 8 caracteres.');
-        return;
-      }
-      if (senha !== confirmacao) {
-        setErro('A confirmação da senha não confere.');
-        return;
-      }
-    }
-
-    setEnviando(true);
-    try {
-      if (aba === 'entrar') await entrar(email, senha);
-      else await cadastrar({ nome, email, senha });
-      navigate('/', { replace: true });
-    } catch (err) {
-      setErro(err.message || 'Não foi possível continuar.');
-    } finally {
-      setEnviando(false);
-    }
   }
 
   return (
@@ -88,83 +135,23 @@ export default function Login() {
       </p>
 
       {sessaoExpirada && (
-        <p className="aviso">Sua sessão expirou. Entre novamente para continuar.</p>
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          Sua sessão expirou. Entre novamente para continuar.
+        </Alert>
       )}
 
-      <div className="abas" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={aba === 'entrar'}
-          className={aba === 'entrar' ? 'aba ativa' : 'aba'}
-          onClick={() => trocarAba('entrar')}
-        >
-          Entrar
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={aba === 'cadastro'}
-          className={aba === 'cadastro' ? 'aba ativa' : 'aba'}
-          onClick={() => trocarAba('cadastro')}
-        >
-          Criar conta
-        </button>
-      </div>
+      <Tabs
+        value={aba}
+        onChange={(_, valor) => setAba(valor)}
+        variant="fullWidth"
+        sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}
+        slotProps={{ indicator: { sx: { height: 3, bgcolor: 'secondary.main' } } }}
+      >
+        <Tab value="entrar" label="Entrar" />
+        <Tab value="cadastro" label="Criar conta" />
+      </Tabs>
 
-      <form onSubmit={handleSubmit} className="form">
-        {aba === 'cadastro' && (
-          <label>
-            Nome completo
-            <input
-              value={nome}
-              onChange={(e) => setNome(e.target.value)}
-              autoComplete="name"
-              required
-            />
-          </label>
-        )}
-        <label>
-          E-mail
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="seuemail@exemplo.com"
-            autoComplete="email"
-            required
-          />
-        </label>
-
-        <CampoSenha
-          rotulo="Senha"
-          valor={senha}
-          aoMudar={setSenha}
-          autoComplete={aba === 'entrar' ? 'current-password' : 'new-password'}
-          placeholder={aba === 'cadastro' ? 'Mínimo de 8 caracteres' : ''}
-        />
-
-        {aba === 'cadastro' && (
-          <CampoSenha
-            rotulo="Confirmar senha"
-            valor={confirmacao}
-            aoMudar={setConfirmacao}
-            autoComplete="new-password"
-          />
-        )}
-
-        <button type="submit" disabled={enviando}>
-          {enviando ? 'Aguarde...' : aba === 'entrar' ? 'Entrar' : 'Criar conta e entrar'}
-        </button>
-      </form>
-
-      {erro && <p className="erro">{erro}</p>}
-
-      {aba === 'cadastro' && (
-        <p className="nota-login">
-          Toda conta nova começa como Aluno. Quem atende pelo NUAPE é promovido pelo administrador.
-        </p>
-      )}
+      {aba === 'entrar' ? <FormEntrar /> : <FormCadastro />}
     </div>
   );
 }

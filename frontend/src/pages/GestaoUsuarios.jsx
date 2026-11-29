@@ -1,7 +1,25 @@
 import { useEffect, useState } from 'react';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import CircularProgress from '@mui/material/CircularProgress';
+import InputAdornment from '@mui/material/InputAdornment';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import TextField from '@mui/material/TextField';
+import Search from '@mui/icons-material/Search';
 import { alterarTipoUsuario, listarUsuarios } from '../api';
 import { useAuth } from '../auth/contexto';
 import { TIPO_USUARIO_LABEL } from '../utils';
+
+const COR_TIPO = { ALUNO: 'primary', PROFISSIONAL: 'success', ADMIN: 'warning' };
 
 export default function GestaoUsuarios() {
   const { usuario: logado } = useAuth();
@@ -51,77 +69,104 @@ export default function GestaoUsuarios() {
 
   return (
     <div className="card card-larga">
-      <div className="cabecalho-painel">
+      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
         <h2>Gestão de usuários</h2>
-        <input
-          className="campo-busca"
+        <TextField
           type="search"
           placeholder="Buscar por nome ou e-mail"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
+          sx={{ minWidth: { xs: '100%', sm: 280 } }}
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <Search fontSize="small" />
+                </InputAdornment>
+              ),
+            },
+          }}
         />
-      </div>
+      </Stack>
       <p className="subtitulo">
         Todo cadastro começa como Aluno. Promova a conta de quem atende pelo NUAPE a Profissional.
       </p>
 
-      {mensagem && <p className="sucesso">{mensagem}</p>}
-      {erro && <p className="erro">{erro}</p>}
-      {carregando && <p className="subtitulo">Carregando...</p>}
-
+      {mensagem && (
+        <Alert severity="success" onClose={() => setMensagem(null)} sx={{ mb: 2 }}>
+          {mensagem}
+        </Alert>
+      )}
+      {erro && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {erro}
+        </Alert>
+      )}
+      {carregando && (
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+          <CircularProgress />
+        </Box>
+      )}
       {!carregando && filtrados.length === 0 && !erro && (
-        <p className="subtitulo">Nenhuma conta encontrada.</p>
+        <Alert severity="info">Nenhuma conta encontrada.</Alert>
       )}
 
-      <div className="tabela-rolagem">
-        {filtrados.length > 0 && (
-          <table className="tabela-usuarios">
-            <thead>
-              <tr>
-                <th>Nome</th>
-                <th>E-mail</th>
-                <th>Tipo</th>
-                <th>Ação</th>
-              </tr>
-            </thead>
-            <tbody>
+      {filtrados.length > 0 && (
+        <TableContainer component={Paper} variant="outlined">
+          <Table size="medium">
+            <TableHead>
+              <TableRow sx={{ bgcolor: 'primary.light' }}>
+                <TableCell sx={{ fontWeight: 700 }}>Nome</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>E-mail</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>Tipo</TableCell>
+                <TableCell sx={{ fontWeight: 700 }} align="right">
+                  Ação
+                </TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
               {filtrados.map((u) => (
-                <tr key={u.id}>
-                  <td>{u.nome}</td>
-                  <td>{u.email}</td>
-                  <td>
-                    <span className={`badge-tipo tipo-${u.tipo.toLowerCase()}`}>
-                      {TIPO_USUARIO_LABEL[u.tipo] || u.tipo}
-                    </span>
-                  </td>
-                  <td>
+                <TableRow key={u.id} hover>
+                  <TableCell>{u.nome}</TableCell>
+                  <TableCell>{u.email}</TableCell>
+                  <TableCell>
+                    <Chip
+                      size="small"
+                      color={COR_TIPO[u.tipo] || 'default'}
+                      variant={u.tipo === 'ALUNO' ? 'outlined' : 'filled'}
+                      label={TIPO_USUARIO_LABEL[u.tipo] || u.tipo}
+                    />
+                  </TableCell>
+                  <TableCell align="right">
                     {u.tipo === 'ADMIN' || u.id === logado.id ? (
-                      <span className="sem-acao">—</span>
+                      '—'
                     ) : u.tipo === 'ALUNO' ? (
-                      <button
-                        type="button"
+                      <Button
+                        size="small"
+                        variant="contained"
+                        color="secondary"
                         disabled={salvandoId === u.id}
                         onClick={() => mudarTipo(u, 'PROFISSIONAL')}
                       >
                         Promover a Profissional
-                      </button>
+                      </Button>
                     ) : (
-                      <button
-                        type="button"
-                        className="secundario-neutro"
+                      <Button
+                        size="small"
+                        variant="outlined"
                         disabled={salvandoId === u.id}
                         onClick={() => mudarTipo(u, 'ALUNO')}
                       >
                         Voltar a Aluno
-                      </button>
+                      </Button>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+            </TableBody>
+          </Table>
+        </TableContainer>
+      )}
     </div>
   );
 }

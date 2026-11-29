@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import CircularProgress from '@mui/material/CircularProgress';
 import { buscarHistorico } from '../api';
 import { STATUS_LABEL, formatarDataHora } from '../utils';
 
@@ -36,8 +39,14 @@ export default function LinhaDoTempo({ agendamentoId }) {
     };
   }, [agendamentoId]);
 
-  if (carregando) return <p className="historico-aviso">Carregando histórico...</p>;
-  if (erro) return <p className="erro">{erro}</p>;
+  if (carregando) {
+    return (
+      <Box sx={{ py: 2 }}>
+        <CircularProgress size={22} />
+      </Box>
+    );
+  }
+  if (erro) return <Alert severity="error" sx={{ mt: 2 }}>{erro}</Alert>;
   if (eventos.length === 0) return <p className="historico-aviso">Sem registros ainda.</p>;
 
   return (

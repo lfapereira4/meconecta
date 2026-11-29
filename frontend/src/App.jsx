@@ -1,4 +1,7 @@
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useNavigate } from 'react-router-dom';
+import Avatar from '@mui/material/Avatar';
+import Button from '@mui/material/Button';
+import Logout from '@mui/icons-material/Logout';
 import Inicio from './pages/Inicio';
 import SolicitarAtendimento from './pages/SolicitarAtendimento';
 import MeusAtendimentos from './pages/MeusAtendimentos';
@@ -40,10 +43,13 @@ function Cabecalho() {
             {usuario.tipo === 'PROFISSIONAL' && <NavLink to="/nuape">Painel NUAPE</NavLink>}
             {usuario.tipo === 'ADMIN' && <NavLink to="/usuarios">Usuários</NavLink>}
             <div className="usuario-chip">
+              <Avatar sx={{ width: 32, height: 32, bgcolor: 'primary.main', fontSize: 15 }}>
+                {usuario.nome.trim().charAt(0).toUpperCase()}
+              </Avatar>
               <span className="usuario-nome">{usuario.nome}</span>
-              <button type="button" className="btn-sair" onClick={handleSair}>
+              <Button size="small" variant="outlined" startIcon={<Logout />} onClick={handleSair}>
                 Sair
-              </button>
+              </Button>
             </div>
           </nav>
         )}
